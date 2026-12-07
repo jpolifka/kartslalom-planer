@@ -3,6 +3,11 @@
 ## Unreleased
 
 ### Changed
+- Dependency-Sammelupdate 2026-12 (ersetzt Dependabot-PRs #62, #66, #67, #68, #69,
+  #73, #74, #75): Studio 2026.11.23, Realtime v2.178.1, Storage-API v1.100.0,
+  edge-runtime v1.80.0, Postgres 17.12.0.005, Playwright-Image v1.65.2;
+  `lucide-react` 0.378 → **1.x** (Major, alle verwendeten Icons weiter vorhanden),
+  `ws` 8.23; übrige npm-Pakete per `npm update` auf aktuelle Minor-/Patch-Stände.
 - Docker-Images aktualisiert: Studio 2026.11.16, GoTrue v2.197.0, PostgREST v14.18,
   Realtime v2.165.0, Storage-API v1.95.0, postgres-meta v0.100.0, edge-runtime v1.79.1,
   Postgres 15.20.0.000, Supavisor 2.10.1. Kong (`3.9`), imgproxy (`v3`), Mailpit (`v1`)
@@ -11,6 +16,9 @@
 - Major-Updates: Postgres 15 → **17.12** (`supabase/postgres`), PostgREST v14 → **v16.5**, imgproxy v3 → **v4**, Node 22 → **24** (Dockerfiles + CI). Prod-DB ist noch leer, daher wird Prod für Postgres 17 einmal komplett neu aufgebaut (`down -v`, Datenverzeichnis löschen, `deploy-prod.sh`) — kein dump/restore nötig. Bei künftigen Postgres-Major-Wechseln mit echten Daten wäre dump/restore nötig. Unit, Integration, Security-Smoke und E2E grün. Unit, Integration und Security-Smoke grün.
 
 ### Security
+- `npm audit`: 3 high behoben — `react-router` < 7.18.5 (GHSA-2rq8-3rm6-2w8f,
+  GHSA-qhgm-jj2j-75wj; betrifft SSR/turbo-stream, für die SPA geringes Risiko) und
+  `dompurify` < 3.5.0 (GHSA-hrxw-jjj6-2g2j, transitiv). Nur Lockfile, kein Major-Bump.
 - `npm audit`: 8 gemeldete Schwachstellen behoben (3 high: `nanoid`, `postcss`,
   `react-router`; 5 moderate: `@vitest/mocker`, `dompurify`), zuletzt der Grund für
   das rote `npm audit`-Gate im `full-test`-Workflow. Reine Patch-/Minor-Updates
@@ -22,6 +30,10 @@
   mitgezogen). Kein `--force`, kein Major-Bump von `react-router`.
 
 ### Fixed
+- Lokale Unit-Tests (`docker-compose.unit.yml`) schlugen seit dem Bump auf
+  `node:26-alpine` in `storage.test.ts` fehl (26 Tests): Ab Node 25 überdeckt das
+  eingebaute Node-`localStorage` das von jsdom. Vitest startet die Worker jetzt mit
+  `--no-experimental-webstorage` (`vite.config.ts`). Die CI (Node 24) war nicht betroffen.
 - `docker-compose.yml` (Produktion) liess sich mit mehreren Docker-Compose-Versionen
   (bis mindestens 2.29.7, u. a. dem damaligen GitHub-Actions-Runner-Image) nicht
   validieren/starten: `services.kong conflicts with imported resource`. Ursache: ein
