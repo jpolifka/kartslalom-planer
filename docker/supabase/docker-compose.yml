@@ -23,7 +23,7 @@ services:
   studio:
     container_name: supabase-studio
     logging: *default-logging
-    image: supabase/studio:2026.11.16-sha-51bd16d
+    image: supabase/studio:2026.11.23-sha-4a73166
     restart: unless-stopped
     healthcheck:
       test:
@@ -146,7 +146,7 @@ services:
   auth:
     container_name: supabase-auth
     logging: *default-logging
-    image: supabase/gotrue:v2.197.0
+    image: supabase/gotrue:v2.198.0
     restart: unless-stopped
     healthcheck:
       test:
@@ -302,7 +302,7 @@ services:
   rest:
     container_name: supabase-rest
     logging: *default-logging
-    image: postgrest/postgrest:v16.5
+    image: postgrest/postgrest:v16.6
     restart: unless-stopped
     depends_on:
       db:
@@ -340,7 +340,7 @@ services:
     # This container name looks inconsistent but is correct because realtime constructs tenant id by parsing the subdomain
     container_name: realtime-dev.supabase-realtime
     logging: *default-logging
-    image: supabase/realtime:v2.165.0
+    image: supabase/realtime:v2.178.1
     restart: unless-stopped
     depends_on:
       db:
@@ -387,7 +387,7 @@ services:
   storage:
     container_name: supabase-storage
     logging: *default-logging
-    image: supabase/storage-api:v1.95.0
+    image: supabase/storage-api:v1.100.0
     restart: unless-stopped
     depends_on:
       db:
@@ -475,7 +475,7 @@ services:
   meta:
     container_name: supabase-meta
     logging: *default-logging
-    image: supabase/postgres-meta:v0.100.0
+    image: supabase/postgres-meta:v1.0.0
     restart: unless-stopped
     depends_on:
       db:
@@ -493,7 +493,7 @@ services:
   functions:
     container_name: supabase-edge-functions
     logging: *default-logging
-    image: supabase/edge-runtime:v1.79.1
+    image: supabase/edge-runtime:v1.80.0
     restart: unless-stopped
     # Ressourcen-Deckel fuer die gesamte Edge-Runtime (inkl. MCP-Worker, siehe
     # docs/mcp-server.md): Selbst wenn eine Function durchdreht, bleiben
@@ -550,7 +550,7 @@ services:
   db:
     container_name: supabase-db
     logging: *default-logging
-    image: supabase/postgres:17.12.0.000
+    image: supabase/postgres:17.12.0.005
     restart: unless-stopped
     volumes:
       - ./volumes/db/realtime.sql:/docker-entrypoint-initdb.d/migrations/99-realtime.sql:Z
