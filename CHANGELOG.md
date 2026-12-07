@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Added
+- **MCP-Server für Strecken und Hindernisse** (`supabase/functions/mcp/`, Doku `docs/mcp-server.md`): KI-Clients wie Claude können eigene Strecken auflisten und lesen, Strecken anlegen und Hindernisse platzieren, verschieben und entfernen. Auth über persönliche API-Tokens (Einstellungen → KI-Zugriff, Scope lesen/schreiben, Ablauf 1–365 Tage, widerrufbar, nur Hash gespeichert). Freigegeben ab Tarif aus `app_config.mcp_required_tier` (Default `pro`). Der Schutz gegen Überlast liegt auf mehreren Ebenen: Kong-Rate-Limit (120/min pro IP) und Body-Limit, isolierter Edge-Worker mit RAM-/CPU-Limit, 60 Requests/min pro Token, Item- und Größenlimits. Der `functions`-Container ist jetzt auf 512 MB und 1 CPU begrenzt. Migration `20261207000001_api_tokens.sql`.
+
 ### Changed
 - Docker-Images aktualisiert: Studio 2026.11.16, GoTrue v2.197.0, PostgREST v14.18,
   Realtime v2.165.0, Storage-API v1.95.0, postgres-meta v0.100.0, edge-runtime v1.79.1,

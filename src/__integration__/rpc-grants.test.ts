@@ -25,6 +25,11 @@ const INTENTIONALLY_PUBLIC = new Set(["get_library_formations", "get_track_by_sh
 // 20260713000005_debug_function_grants_introspection.sql.
 const TEST_ONLY_FUNCTIONS = new Set(["debug_list_function_grants"]);
 
+// Bewusst NUR service_role: resolve_api_token() löst API-Tokens für die
+// mcp-Edge-Function auf, _mcp_tier_allowed() ist ein interner Helfer der
+// API-Token-RPCs (siehe 20261207000001_api_tokens.sql, docs/mcp-server.md).
+const SERVICE_ROLE_ONLY_FUNCTIONS = new Set(["resolve_api_token", "_mcp_tier_allowed"]);
+
 describe("RPC-Grants: anon darf nur bewusst öffentliche RPCs ausführen", () => {
   it("debug_list_function_grants() zeigt anon_can_execute=true nur für die zwei bewusst öffentlichen RPCs", async () => {
     const { data, error } = await admin.rpc("debug_list_function_grants");
@@ -61,8 +66,16 @@ describe("RPC-Grants: anon darf nur bewusst öffentliche RPCs ausführen", () =>
     // (debug_list_function_grants selbst ausgenommen, siehe TEST_ONLY_FUNCTIONS.)
     const authenticatedBlocked = rows
       .filter((r) => !TEST_ONLY_FUNCTIONS.has(r.function_name))
+      .filter((r) => !SERVICE_ROLE_ONLY_FUNCTIONS.has(r.function_name))
       .filter((r) => !r.authenticated_can_execute);
     expect(authenticatedBlocked).toEqual([]);
+
+    // Umgekehrt: die service_role-only-Funktionen dürfen für authenticated
+    // NICHT ausführbar sein (sonst könnte ein Nutzer fremde Tokens auflösen).
+    const serviceOnlyLeaked = rows
+      .filter((r) => SERVICE_ROLE_ONLY_FUNCTIONS.has(r.function_name))
+      .filter((r) => r.authenticated_can_execute || r.anon_can_execute);
+    expect(serviceOnlyLeaked).toEqual([]);
   });
 
   it("anon kann eine bewusst öffentliche RPC tatsächlich aufrufen (get_library_formations)", async () => {

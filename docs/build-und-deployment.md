@@ -343,6 +343,16 @@ Neuinstallation reicht also Registrieren + Magic-Link-Klick, kein manuelles SQL.
 Das ist nur sicher, solange `ENABLE_EMAIL_AUTOCONFIRM=false` gilt;
 `preflight-check.sh` (und damit `deploy-prod.sh`) bricht sonst ab.
 
+**MCP-Server (ab `20261207000001_api_tokens.sql`):** Nach `apply-migrations.sh`
+müssen Kong und die Edge-Runtime neu erzeugt werden. Erst dann greifen die neuen
+Kong-Plugins (`rate-limiting`, `request-size-limiting`, Route `functions-mcp`) und
+das Ressourcenlimit des `functions`-Containers. Dafür `deploy-prod.sh` erneut
+ausführen. Ein reines `restart` reicht nicht, weil sich die Umgebungsvariablen von
+Kong ändern. Danach muss
+`curl -i -X POST https://kartapi.cheezuscraizt.de/functions/v1/mcp` die Antwort
+`401` mit `RateLimit-Limit: 120` liefern. Details in
+[mcp-server.md](mcp-server.md).
+
 ### 5. Backups
 
 ```bash

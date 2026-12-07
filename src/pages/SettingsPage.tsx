@@ -7,6 +7,7 @@ import { useNavigate } from "react-router-dom";
 import { useAuthStore } from "../store/authStore";
 import { useSetDisplayName } from "../hooks/useCustomFormations";
 import { supabase, functionsUrl } from "../lib/supabase";
+import { ApiTokensSection } from "../features/api-tokens/components/ApiTokensSection";
 
 export default function SettingsPage() {
   const { session, profile } = useAuthStore();
@@ -159,6 +160,8 @@ export default function SettingsPage() {
           </button>
         </div>
       </section>
+
+      <ApiTokensSection />
 
       <section style={{
         background: "white", borderRadius: 16, padding: 18,

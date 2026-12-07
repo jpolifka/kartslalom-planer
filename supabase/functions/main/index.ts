@@ -143,12 +143,46 @@ const HANDLERS: Record<string, (req: Request) => Promise<Response>> = {
   'map-background-image': handleMapBackgroundImage,
 }
 
-Deno.serve(async (req: Request) => {
-  const denied = await verifyRequest(req)
-  if (denied) return denied
+// ── MCP-Server: bewusst NICHT in HANDLERS ────────────────────────────────────
+// mcp ist von außen (KI-Clients) mit persönlichen API-Tokens erreichbar und
+// damit die exponierteste Function. Sie läuft deshalb als eigener User-Worker
+// statt im main-Prozess: Speicher-/CPU-/Zeitlimit pro Request, und nur die
+// Umgebungsvariablen aus MCP_ENV_ALLOWLIST (kein RESEND_API_KEY, CRON_SECRET,
+// SUPABASE_DB_URL …). Ein OOM oder eine Endlosschleife killt nur den Worker,
+// nicht main und damit nicht die übrigen Functions. Siehe docs/mcp-server.md.
+const MCP_ENV_ALLOWLIST = ['SUPABASE_URL', 'SUPABASE_ANON_KEY', 'SUPABASE_SERVICE_ROLE_KEY', 'JWT_SECRET']
 
+async function serveMcp(req: Request): Promise<Response> {
+  const envVars = MCP_ENV_ALLOWLIST
+    .map((k) => [k, Deno.env.get(k) ?? ''] as [string, string])
+  try {
+    const worker = await EdgeRuntime.userWorkers.create({
+      servicePath: '/home/deno/functions/mcp',
+      memoryLimitMb: 64,
+      workerTimeoutMs: 15_000,
+      cpuTimeSoftLimitMs: 1_000,
+      cpuTimeHardLimitMs: 2_000,
+      noModuleCache: false,
+      importMapPath: null,
+      envVars,
+    })
+    return await worker.fetch(req)
+  } catch (e) {
+    console.error('mcp worker failed:', e)
+    return json({ jsonrpc: '2.0', id: null, error: { code: -32603, message: 'MCP worker unavailable' } }, 503)
+  }
+}
+
+Deno.serve(async (req: Request) => {
   const path_parts = new URL(req.url).pathname.split('/')
   const service_name = path_parts[1]
+
+  // mcp authentifiziert mit API-Tokens (keine JWTs) und prüft selbst —
+  // deshalb vor verifyRequest().
+  if (service_name === 'mcp') return serveMcp(req)
+
+  const denied = await verifyRequest(req)
+  if (denied) return denied
 
   if (!service_name) return json({ msg: 'missing function name' }, 400)
 

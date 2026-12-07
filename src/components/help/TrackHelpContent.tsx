@@ -12,13 +12,14 @@ import s06 from "../../../docs/user/06-exportieren.md?raw";
 import s07 from "../../../docs/user/07-teilen.md?raw";
 import s08 from "../../../docs/user/08-eigene-formationen.md?raw";
 import s09 from "../../../docs/user/09-konto.md?raw";
+import s10 from "../../../docs/user/10-ki-zugriff.md?raw";
 
-const SECTIONS = [s01, s02, s03, s04, s05, s06, s07, s08, s09];
+const SECTIONS = [s01, s02, s03, s04, s05, s06, s07, s08, s09, s10];
 
 // Hilfe-Inhalt für den Streckeneditor, entlang des Nutzerpfads gegliedert
 // (Erste Schritte → ... → Konto), nicht entlang der UI-Struktur des Editors.
 // Die Reihenfolge hier MUSS mit der Nummerierung der Dateinamen übereinstimmen
-// (01..09) — die Datei selbst ist die einzige Quelle für den Kapiteltitel
+// (01..10) — die Datei selbst ist die einzige Quelle für den Kapiteltitel
 // (`## N. Titel`), es gibt keine zusätzliche title-Prop mehr.
 export default function TrackHelpContent() {
   return (

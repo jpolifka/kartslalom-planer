@@ -16,10 +16,11 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "../lib/supabase";
 import { useTier } from "./useTier";
 
-type Feature = "custom_formations";
+type Feature = "custom_formations" | "mcp";
 
 const CONFIG_KEY: Record<Feature, string> = {
   custom_formations: "custom_formations_required_tier",
+  mcp: "mcp_required_tier",
 };
 
 export function useFeatureGate(feature: Feature) {

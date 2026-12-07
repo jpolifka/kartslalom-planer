@@ -532,6 +532,56 @@ async function main() {
     assertErr(deletedAccountErr, "Soft-gelöschter Account (Owner) macht dessen Share-Link ungültig");
     await admin.from("profiles").update({ is_deleted: false }).eq("id", userB.id);
 
+    // MCP-API-Tokens (20261207000001_api_tokens.sql, docs/mcp-server.md)
+    // Ein API-Token ist ein dauerhafter Schlüssel zum Account. Geprüft wird,
+    // dass (a) die Tarif-Grenze serverseitig greift, (b) der Token-Hash nie
+    // an Clients gelangt, (c) nur service_role Tokens auflösen kann und (d)
+    // der öffentliche MCP-Endpunkt ohne gültiges Token nichts tut.
+    console.log("\n--- MCP: persönliche API-Tokens ---");
+    const { error: freeTokenErr } = await clientA.rpc("create_api_token", {
+      p_name: "free", p_scope: "read", p_expires_days: 30,
+    });
+    assertErr(freeTokenErr, "Free-User kann kein API-Token erstellen (premium_required)");
+
+    const { data: tokenRows, error: proTokenErr } = await clientB.rpc("create_api_token", {
+      p_name: "smoke", p_scope: "write", p_expires_days: 1,
+    });
+    const apiToken = Array.isArray(tokenRows) ? (tokenRows[0] as { id: string; token: string }) : null;
+    assertOk(!proTokenErr && apiToken?.token?.startsWith("ks_"), "Pro-User kann API-Token erstellen");
+
+    const { data: tokenTable } = await clientB.from("api_tokens").select("token_hash");
+    assertOk(!tokenTable || tokenTable.length === 0, "api_tokens ist für Clients nicht lesbar (kein token_hash)");
+
+    const { error: tokenInsertErr } = await clientB.from("api_tokens").insert({
+      user_id: userB.id, name: "x", token_prefix: "ks_x", token_hash: "f".repeat(64),
+      scope: "write", expires_at: new Date(Date.now() + 86400000).toISOString(),
+    });
+    assertErr(tokenInsertErr, "api_tokens: direktes INSERT vom Client wird abgelehnt");
+
+    const { error: resolveAuthErr } = await clientB.rpc("resolve_api_token", { p_hash: "0".repeat(64) });
+    assertErr(resolveAuthErr, "resolve_api_token ist für authenticated nicht ausführbar");
+    const { error: resolveAnonErr } = await anonClient.rpc("resolve_api_token", { p_hash: "0".repeat(64) });
+    assertErr(resolveAnonErr, "resolve_api_token ist für anon nicht ausführbar");
+
+    const mcpUrl = `${SUPABASE_URL}/functions/v1/mcp`;
+    const mcpBody = JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" });
+    const noTokenRes = await fetch(mcpUrl, { method: "POST", body: mcpBody });
+    assertOk(noTokenRes.status === 401, "MCP-Endpunkt ohne Token → 401");
+    const jwtRes = await fetch(mcpUrl, {
+      method: "POST", body: mcpBody,
+      headers: { Authorization: `Bearer ${SUPABASE_ANON_KEY}` },
+    });
+    assertOk(jwtRes.status === 401, "MCP-Endpunkt akzeptiert keinen Supabase-JWT (anon key) als Token");
+
+    if (apiToken) {
+      await clientB.rpc("revoke_api_token", { p_id: apiToken.id });
+      const revokedRes = await fetch(mcpUrl, {
+        method: "POST", body: mcpBody,
+        headers: { Authorization: `Bearer ${apiToken.token}` },
+      });
+      assertOk(revokedRes.status === 401, "Widerrufenes API-Token → 401 am MCP-Endpunkt");
+    }
+
     console.log(
       `\n=== ${passed} von ${passed + failed} Tests bestanden${failed > 0 ? ` — ${failed} FEHLGESCHLAGEN` : ""} ===\n`
     );
