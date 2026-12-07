@@ -406,6 +406,35 @@ services:
                 kong.service.request.clear_header("authorization")
               end
 
+  ## MCP-Server (docs/mcp-server.md): eigene, spezifischere Route vor
+  ## functions-v1, damit IP-Rate-Limit, Body-Limit und kurzes Timeout greifen,
+  ## BEVOR ein Request die Edge-Runtime erreicht. Kein CORS: Aufrufer sind
+  ## KI-Clients (server-zu-server), nicht der Browser.
+  - name: functions-mcp
+    _comment: 'MCP: /functions/v1/mcp -> http://functions:9000/mcp'
+    url: http://functions:9000/mcp
+    connect_timeout: 5000
+    read_timeout: 20000
+    write_timeout: 20000
+    routes:
+      - name: functions-mcp
+        strip_path: true
+        paths:
+          - /functions/v1/mcp
+    plugins:
+      - name: rate-limiting
+        config:
+          minute: 120
+          limit_by: ip
+          policy: local
+          fault_tolerant: true
+          hide_client_headers: false
+      - name: request-size-limiting
+        config:
+          allowed_payload_size: 64
+          size_unit: kilobytes
+          require_content_length: false
+
   ## Edge Functions routes
   - name: functions-v1
     _comment: 'Edge Functions: /functions/v1/* -> http://functions:9000/*'

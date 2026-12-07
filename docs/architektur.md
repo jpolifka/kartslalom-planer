@@ -69,6 +69,7 @@ src/
 │   ├── exportSVG.ts          SVG-Generierung, SVG-Download, PDF-Export
 │   └── storage.ts            localStorage-Autosave, JSON-Export/-Import, Migration alter Saves
 ├── features/                Feature-Slices (api/hooks/components/types je Feature)
+│   ├── api-tokens/           Persönliche API-Tokens für den MCP-Server (Settings-Abschnitt)
 │   ├── png-export/           PNG-Export (rendert das SVG aus exportSVG.ts)
 │   └── track-share/          Öffentliche Share-Links (Dialog, anonymer Abruf)
 ├── functions/               Unit-Tests der Edge-Function-Handler (Code liegt in supabase/functions/)
@@ -77,7 +78,7 @@ src/
 supabase/
 ├── migrations/              Einzige Schemaquelle (YYYYMMDDHHMMSS_beschreibung.sql)
 └── functions/               Edge Functions (Deno): main (Dispatcher), account-export,
-                             delete-account, send-welcome, user-lifecycle, map-background-image
+                             delete-account, send-welcome, user-lifecycle, map-background-image, mcp
 ```
 
 ## Schichtenmodell und Architekturregeln
@@ -261,7 +262,10 @@ Anwenden und Testen siehe [build-und-deployment.md](build-und-deployment.md) und
 Kong routet `/functions/v1/*` vollständig an `supabase/functions/main/index.ts`, einen
 Dispatcher. Jede Function besteht aus `handler.ts` (Logik, einzige Quelle der
 Wahrheit) und `index.ts` (dünner `Deno.serve`-Entrypoint); `main` importiert die
-Handler direkt.
+Handler direkt. **Ausnahme `mcp`:** Diese Function ist von außen per API-Token
+erreichbar und läuft deshalb nicht im main-Prozess, sondern als isolierter
+User-Worker mit Speicher-/CPU-Limit und Env-Allowlist. Kong hat dafür eine eigene
+Route `functions-mcp` mit Rate- und Größenlimit (siehe [mcp-server.md](mcp-server.md)).
 
 | Function | Aufgabe |
 | --- | --- |
@@ -270,6 +274,7 @@ Handler direkt.
 | `send-welcome` | Willkommens-Mail nach erstem Login (idempotent) |
 | `user-lifecycle` | Cron: Inaktivitäts-Erinnerungen und Soft-Delete (`x-cron-secret`) |
 | `map-background-image` | Proxy für WMS-Kartenhintergründe im Export |
+| `mcp` | MCP-Server für KI-Clients (Strecken/Hindernisse, Auth per API-Token) |
 
 ## Nutzerhilfe
 

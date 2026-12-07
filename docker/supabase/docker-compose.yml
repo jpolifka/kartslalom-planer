@@ -114,7 +114,17 @@ services:
       # https://github.com/supabase/cli/issues/14
       KONG_DNS_ORDER: LAST,A,CNAME
       KONG_DNS_NOT_FOUND_TTL: 1
-      KONG_PLUGINS: request-transformer,cors,key-auth,acl,basic-auth,request-termination,ip-restriction,post-function
+      KONG_PLUGINS: request-transformer,cors,key-auth,acl,basic-auth,request-termination,ip-restriction,post-function,rate-limiting,request-size-limiting
+      # Echte Client-IP fuer IP-basierte Plugins (rate-limiting auf der
+      # MCP-Route, docs/mcp-server.md). Prod: Cloudflare -> cloudflared ->
+      # nginx -> Kong; ohne diese Einstellung saehe Kong nur die nginx-IP und
+      # das "pro IP"-Limit waere ein gemeinsames Limit fuer alle Clients.
+      # Allen Absendern vertrauen ist hier vertretbar, weil Kong nur ueber
+      # Loopback bzw. das interne edge-Netz erreichbar ist und Cloudflare
+      # CF-Connecting-IP selbst setzt (ueberschreibt Client-Werte). Fehlt der
+      # Header (lokal), nimmt Kong die Verbindungs-IP.
+      KONG_TRUSTED_IPS: 0.0.0.0/0,::/0
+      KONG_REAL_IP_HEADER: CF-Connecting-IP
       KONG_NGINX_PROXY_PROXY_BUFFER_SIZE: 160k
       KONG_NGINX_PROXY_PROXY_BUFFERS: 64 160k
       KONG_PROXY_ACCESS_LOG: /dev/stdout combined
@@ -485,6 +495,11 @@ services:
     logging: *default-logging
     image: supabase/edge-runtime:v1.80.0
     restart: unless-stopped
+    # Ressourcen-Deckel fuer die gesamte Edge-Runtime (inkl. MCP-Worker, siehe
+    # docs/mcp-server.md): Selbst wenn eine Function durchdreht, bleiben
+    # Postgres, Kong und die App auf demselben Host bedienbar.
+    mem_limit: 512m
+    cpus: 1.0
     volumes:
       - ../../supabase/functions:/home/deno/functions:z
       - deno-cache:/root/.cache/deno
