@@ -25,6 +25,10 @@ export default defineConfig({
     include: ["src/**/*.test.ts", "src/**/*.test.tsx"],
     exclude: ["src/__integration__/**"],
     setupFiles: ["src/test-setup.ts"],
+    // Ab Node 25 ist Web Storage eingebaut: das globale `localStorage` von Node
+    // (ohne --localstorage-file = undefined) überdeckt sonst das von jsdom.
+    // Der Schalter ist auch unter Node 24 (CI) gültig.
+    execArgv: ["--no-experimental-webstorage"],
     coverage: {
       provider: "v8",
       include: ["src/**/*.ts", "src/**/*.tsx"],
