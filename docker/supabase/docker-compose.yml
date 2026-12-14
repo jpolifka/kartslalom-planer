@@ -475,7 +475,7 @@ services:
   meta:
     container_name: supabase-meta
     logging: *default-logging
-    image: supabase/postgres-meta:v1.0.0
+    image: supabase/postgres-meta:v1.1.1
     restart: unless-stopped
     depends_on:
       db:
