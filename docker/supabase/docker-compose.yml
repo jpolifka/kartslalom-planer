@@ -302,7 +302,7 @@ services:
   rest:
     container_name: supabase-rest
     logging: *default-logging
-    image: postgrest/postgrest:v16.6
+    image: postgrest/postgrest:v16.8
     restart: unless-stopped
     depends_on:
       db:
