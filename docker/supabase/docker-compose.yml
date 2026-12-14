@@ -23,7 +23,7 @@ services:
   studio:
     container_name: supabase-studio
     logging: *default-logging
-    image: supabase/studio:2026.11.23-sha-4a73166
+    image: supabase/studio:2026.12.07-sha-9140cc7
     restart: unless-stopped
     healthcheck:
       test:
