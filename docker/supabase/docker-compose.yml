@@ -493,7 +493,7 @@ services:
   functions:
     container_name: supabase-edge-functions
     logging: *default-logging
-    image: supabase/edge-runtime:v1.80.0
+    image: supabase/edge-runtime:v1.81.0
     restart: unless-stopped
     # Ressourcen-Deckel fuer die gesamte Edge-Runtime (inkl. MCP-Worker, siehe
     # docs/mcp-server.md): Selbst wenn eine Function durchdreht, bleiben
